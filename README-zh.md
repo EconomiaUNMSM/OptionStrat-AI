@@ -106,9 +106,9 @@ OptionStrat AI 支持直接从 Trader Workstation (TWS) 或 IB Gateway 流式传
    - 勾选 **"Enable ActiveX and Socket Clients"**。
    - 检查您的 **Socket port (端口)**: `7497` (TWS 模拟), `7496` (TWS 实盘), `4002` (Gateway 模拟), 或 `4001` (Gateway 实盘)。后端默认连接至 `7497`。
 3. **安装 Python 依赖项**:
-   确保您的 Python 环境中安装了 `ib_insync`（已包含在 `requirements.txt` 中）。
+   确保您的 Python 环境中安装了 `ibapi`（已包含在 `requirements.txt` 中）。
    ```bash
-   pip install ib_insync
+   pip install ibapi
    ```
 4. **从前端进行连接**: 进入 OptionStrat AI 的设置 (Settings) 菜单，将您的数据提供商 (Data Provider) 切换为 `IBKR (TWS/Gateway)`。
 

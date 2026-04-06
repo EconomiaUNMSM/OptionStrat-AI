@@ -108,7 +108,7 @@ Para habilitá-lo:
 3. **Instale a Dependência**:
    Certifique-se de que a biblioteca ponte está instalada (já está incluída no `requirements.txt`).
    ```bash
-   pip install ib_insync
+   pip install ibapi
    ```
 4. **Vincule a partir do Frontend**: Vá para a janela "Settings" (Configurações) dentro do OptionStrat AI e alterne o seu Provedor de Dados (Data Provider) para `IBKR (TWS/Gateway)`.
 

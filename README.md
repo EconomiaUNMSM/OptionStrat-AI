@@ -106,9 +106,9 @@ To enable it:
    - Enable (check) **"Enable ActiveX and Socket Clients"**.
    - Note your **Socket port**: `7497` (TWS paper), `7496` (TWS live), `4002` (Gateway paper), or `4001` (Gateway live). The backend uses `7497` by default.
 3. **Install Python Dependency**:
-   Ensure `ib_insync` is installed in your python environment (it should be included in the `requirements.txt`).
+   Ensure `ibapi` is installed in your python environment (it should be included in the `requirements.txt`).
    ```bash
-   pip install ib_insync
+   pip install ibapi
    ```
 4. **Link from Frontend**: Go to the "Settings" menu inside OptionStrat AI, and switch your preferred Data Provider to `IBKR (TWS/Gateway)`.
 

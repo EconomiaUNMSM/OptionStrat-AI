@@ -108,7 +108,7 @@ Para habilitarlo:
 3. **Instala la Dependencia**:
    Asegúrate de instalar la librería puente (ya incluida en `requirements.txt`):
    ```bash
-   pip install ib_insync
+   pip install ibapi
    ```
 4. **Enlaza desde el Frontend**: Entra a la ventana de Configuración dentro de OptionStrat AI y cambia la fuente de datos (Data Provider) a `IBKR`.
 
