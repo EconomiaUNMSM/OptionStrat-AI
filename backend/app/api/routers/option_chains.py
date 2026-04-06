@@ -56,15 +56,29 @@ def _calc_greeks_for_df(df: pd.DataFrame, spot: float, rate: float) -> pd.DataFr
 
 
 @router.get("/expirations/{ticker}")
-async def get_expirations(ticker: str):
+async def get_expirations(
+    ticker: str,
+    provider: str = Query("yfinance", description="Proveedor de datos ('yfinance' o 'ibkr')")
+):
     """
     Devuelve TODAS las fechas de vencimiento disponibles para un ticker.
     Ultra-rápido: solo consulta la lista, no descarga cadenas completas.
     """
     try:
-        import yfinance as yf
-        t = yf.Ticker(ticker)
-        expirations = list(t.options)
+        expirations = []
+
+        if provider.lower() == "ibkr":
+            from app.services.ibkr_service import ibkr_client
+            expirations = await ibkr_client.get_expirations(ticker)
+            if not expirations:
+                logger.warning(f"IBKR falló para expiraciones de {ticker}. Usando fallback a yfinance.")
+                provider = "yfinance"
+
+        if provider.lower() == "yfinance":
+            import yfinance as yf
+            t = yf.Ticker(ticker)
+            expirations = list(t.options)
+
 
         if not expirations:
             raise HTTPException(status_code=404, detail=f"No options found for {ticker}")
@@ -88,16 +102,72 @@ async def get_expirations(ticker: str):
 @router.get("/chain/{ticker}")
 async def get_option_chain_by_expiration(
     ticker: str,
-    expiration: Optional[str] = Query(None, description="Fecha de vencimiento YYYY-MM-DD")
+    expiration: Optional[str] = Query(None, description="Fecha de vencimiento YYYY-MM-DD"),
+    provider: str = Query("yfinance", description="Proveedor de datos ('yfinance' o 'ibkr')")
 ):
     """
     Descarga la cadena de opciones para UN vencimiento específico.
     Si no se pasa 'expiration', usa el vencimiento más cercano (>= 7 días).
     """
     try:
-        import yfinance as yf
         from datetime import datetime
+        spot = manager.get_spot_price(ticker)
+        rate = manager.get_risk_free_rate()
 
+        if provider.lower() == "ibkr":
+            from app.services.ibkr_service import ibkr_client
+            
+            # Buscar una expiración si no se ha dado
+            if not expiration:
+                all_exp = await ibkr_client.get_expirations(ticker)
+                today = datetime.now().date()
+                for exp_str in all_exp:
+                    try:
+                        exp_date = datetime.strptime(exp_str, "%Y-%m-%d").date()
+                        if (exp_date - today).days >= 7:
+                            expiration = exp_str
+                            break
+                    except ValueError:
+                        continue
+                if not expiration and all_exp:
+                    expiration = all_exp[0]
+            
+            if not expiration:
+                raise HTTPException(status_code=404, detail="No expirations available in IBKR")
+
+            chain_data = await ibkr_client.get_option_chain(ticker, expiration)
+            
+            # Fallback robusto al spot price de ibkr_client si yfinance falló (spot == 0.0)
+            if spot == 0.0 and chain_data.get("calls"):
+                for c in chain_data["calls"]:
+                    if c.get("undPrice", 0.0) > 0.0:
+                        spot = c.get("undPrice")
+                        break
+            
+            # Validar calidad: si IBKR devolvió contratos pero todos los precios son 0
+            # (mercado cerrado / off-hours / error 10197), hacer fallback a yfinance
+            has_data = False
+            if chain_data["calls"] or chain_data["puts"]:
+                all_contracts = chain_data["calls"] + chain_data["puts"]
+                has_data = any(
+                    c.get("bid", 0) > 0 or c.get("ask", 0) > 0 or c.get("lastPrice", 0) > 0
+                    for c in all_contracts
+                )
+            
+            if not has_data:
+                logger.warning(f"IBKR: datos vacíos o sin precios para {ticker}/{expiration} (¿mercado cerrado?). Fallback a yfinance.")
+            else:
+                return {
+                    "ticker": ticker.upper(),
+                    "spot_price": spot,
+                    "risk_free_rate": rate,
+                    "expiration": expiration,
+                    "provider": "ibkr",
+                    "chain": chain_data
+                }
+
+        # ---- Ruta YFinance (directa o fallback desde IBKR) ----
+        import yfinance as yf
         t = yf.Ticker(ticker)
 
         # Si no se dio fecha, buscar la primera expiración >= 7 días
@@ -133,9 +203,6 @@ async def get_option_chain_by_expiration(
             puts['expirationDate'] = expiration
             all_options.append(puts)
 
-        spot = manager.get_spot_price(ticker)
-        rate = manager.get_risk_free_rate()
-
         if not all_options:
             return {
                 "ticker": ticker.upper(),
@@ -162,6 +229,8 @@ async def get_option_chain_by_expiration(
         df['impliedVolatility'] = df['impliedVolatility'].fillna(0.0)
 
         # Calcular Griegas BSM
+        if spot == 0.0:
+            spot = manager.get_spot_price(ticker)
         df = _calc_greeks_for_df(df, spot, rate)
 
         # Serializar
@@ -179,6 +248,7 @@ async def get_option_chain_by_expiration(
             "spot_price": spot,
             "risk_free_rate": rate,
             "expiration": expiration,
+            "provider": "yfinance",
             "chain": {
                 "calls": calls_out,
                 "puts": puts_out
@@ -190,3 +260,4 @@ async def get_option_chain_by_expiration(
     except Exception as e:
         logger.error(f"Error en option chain para {ticker}/{expiration}: {e}")
         raise HTTPException(status_code=500, detail=str(e))
+

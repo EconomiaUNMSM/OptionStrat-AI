@@ -5,3 +5,4 @@ export { default as AiInsights } from './AiInsights';
 export { default as Recommender } from './Recommender';
 export { default as Mascot } from './Mascot';
 export { default as MethodologyModal } from './MethodologyModal';
+export { default as SettingsModal } from './SettingsModal';

@@ -3,7 +3,7 @@ import { useStrategyStore } from '../store/strategyStore';
 import api from '../api/client';
 
 export default function AiInsights() {
-    const { aiInsights, marketContext, isLoadingMarketContext, legs, spotPrice, volatilityShock, daysToSimulate, ticker } = useStrategyStore();
+    const { aiInsights, marketContext, isLoadingMarketContext, legs, spotPrice, volatilityShock, daysToSimulate, ticker, llmLanguage } = useStrategyStore();
     const [llmText, setLlmText] = useState('');
     const [isLoadingLLM, setIsLoadingLLM] = useState(false);
     const [activeTab, setActiveTab] = useState('ia_risk'); // 'ia_risk', 'fundamental', 'sentiment'
@@ -34,7 +34,8 @@ export default function AiInsights() {
                 days_to_simulate: daysToSimulate,
                 legs: legs,
                 ticker: ticker || null,
-                market_context: marketContext // Inyectando todo el perfil de sentiment/targets si esta ok
+                market_context: marketContext, // Inyectando todo el perfil de sentiment/targets si esta ok
+                language: llmLanguage
             };
             const res = await api.post('/ai/insights', payload);
             setLlmText(res.data?.llm_analysis || 'Analisis completado sin texto.');

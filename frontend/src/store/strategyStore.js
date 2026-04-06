@@ -9,6 +9,8 @@ export const useStrategyStore = create((set, get) => ({
     ticker: '',
     spotPrice: 0,
     riskFreeRate: 0.05,
+    provider: 'yfinance',
+    llmLanguage: 'es',
 
     // Expiraciones disponibles (lista completa de fechas string)
     allExpirations: [],
@@ -36,6 +38,19 @@ export const useStrategyStore = create((set, get) => ({
     isLoadingHeatmap: false,
 
     // --- Acciones ---
+    
+    setProvider: (provider) => {
+        set({ provider });
+        // Recargar expiraciones si ya hay un ticker
+        if (get().ticker) {
+            get().fetchExpirations(get().ticker);
+        }
+    },
+
+    setLlmLanguage: (llmLanguage) => {
+        set({ llmLanguage });
+        get()._triggerCalcDebounced();
+    },
 
     // 1. Paso 1: Cargar expiraciones + spot price (rápido)
     fetchExpirations: async (sym) => {
@@ -51,7 +66,7 @@ export const useStrategyStore = create((set, get) => ({
             isLoadingMarketContext: true
         });
         try {
-            const res = await api.get(`/options/expirations/${sym}`);
+            const res = await api.get(`/options/expirations/${sym}?provider=${get().provider}`);
             const exps = res.data.expirations || [];
             const firstExp = exps.length > 0 ? exps[0] : '';
 
@@ -95,7 +110,7 @@ export const useStrategyStore = create((set, get) => ({
         try {
             const ticker = sym || get().ticker;
             const res = await api.get(`/options/chain/${ticker}`, {
-                params: { expiration }
+                params: { expiration, provider: get().provider }
             });
             set({
                 optionChain: res.data.chain || { calls: [], puts: [] },
@@ -166,7 +181,8 @@ export const useStrategyStore = create((set, get) => ({
             volatility_shock: volatilityShock,
             days_to_simulate: daysToSimulate,
             legs: legs,
-            ticker: ticker || null
+            ticker: ticker || null,
+            language: get().llmLanguage
         };
 
         try {

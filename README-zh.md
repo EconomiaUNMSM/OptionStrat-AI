@@ -96,7 +96,23 @@ npm install
 npm run dev
 ```
 
-### 3. 开始执行！
+### 3. (可选) Interactive Brokers (IBKR) 盈透证券集成
+OptionStrat AI 支持直接从 Trader Workstation (TWS) 或 IB Gateway 流式传输实时（以及模拟账户的延迟）数据。这**并不是 YFinance 的完全替代品**；它是前端设置菜单中由用户自己选择开启的一个可用选项。
+
+如何启用:
+1. **安装 IBKR 软件**: 下载并安装 [TWS](https://www.interactivebrokers.com/en/trading/tws.php) 或 [IB Gateway](https://www.interactivebrokers.com/en/trading/ibgateway-stable.php) 并登录。
+2. **配置 API 设置**:
+   - 打开 TWS/Gateway 并导航至 `Edit` -> `Global Configuration` -> `API` -> `Settings`。
+   - 勾选 **"Enable ActiveX and Socket Clients"**。
+   - 检查您的 **Socket port (端口)**: `7497` (TWS 模拟), `7496` (TWS 实盘), `4002` (Gateway 模拟), 或 `4001` (Gateway 实盘)。后端默认连接至 `7497`。
+3. **安装 Python 依赖项**:
+   确保您的 Python 环境中安装了 `ib_insync`（已包含在 `requirements.txt` 中）。
+   ```bash
+   pip install ib_insync
+   ```
+4. **从前端进行连接**: 进入 OptionStrat AI 的设置 (Settings) 菜单，将您的数据提供商 (Data Provider) 切换为 `IBKR (TWS/Gateway)`。
+
+### 4. 开始执行！
 在浏览器中打开 `http://localhost:5173` 或 Vite 指定的其他端口，在里面添加苹果 (AAPL)、标普 (SPY) 或特斯拉 (TSLA) 等机构代码开始探索。
 
 ---

@@ -59,6 +59,7 @@ pydantic-settings==2.13.1
 pydantic_core==2.41.5
 Pygments==2.19.2
 PyJWT==2.11.0
+pytest-asyncio 
 pytest==9.0.2
 python-dateutil==2.9.0.post0
 python-dotenv==1.2.2
@@ -96,3 +97,4 @@ yahooquery==2.4.1
 yarl==1.23.0
 yfinance==1.2.0
 zipp==3.23.0
+ibapi

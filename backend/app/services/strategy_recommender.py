@@ -178,11 +178,23 @@ class StrategyRecommender:
     @staticmethod
     def _format_leg(row: pd.Series, action: str) -> Dict:
         """Formatea una fila del DataFrame al schema esperado por el frontend"""
+        # Premium: mid_price > lastPrice > (bid+ask)/2 > 0.01 (mínimo simbólico)
+        premium = float(row.get('mid_price', 0.0) or 0.0)
+        if premium <= 0:
+            premium = float(row.get('lastPrice', 0.0) or 0.0)
+        if premium <= 0:
+            bid = float(row.get('bid', 0.0) or 0.0)
+            ask = float(row.get('ask', 0.0) or 0.0)
+            if bid > 0 or ask > 0:
+                premium = (bid + ask) / 2.0
+        if premium <= 0:
+            premium = 0.01  # Mínimo simbólico para evitar división por 0
+        
         return {
             "strike": float(row['strike']),
             "type": row['optionType'],
             "action": action,
-            "premium": float(row['mid_price']),
+            "premium": premium,
             "qty": 1,
             "expiration": row['expiration'],
             "volume": int(row.get('volume', 0)) if pd.notna(row.get('volume')) else 0,
@@ -246,35 +258,69 @@ class StrategyRecommender:
     def recommend(cls, chain_df: pd.DataFrame, spot: float, bias: str, risk_profile: str) -> List[Dict]:
         """
         Punto de entrada principal. Genera la lista de recomendaciones.
+        Intenta MÚLTIPLES estrategias para cada sesgo para maximizar opciones.
         bias: "bullish", "neutral", "bearish"
         risk_profile: "conservative", "balanced", "aggressive"
         """
         candidates = []
         
         if bias == "bullish":
+            # Estrategia primaria: Bull Put Spread
             strat = cls.construct_bull_put_spread(chain_df, spot, risk_profile)
             if strat:
                 candidates.append(cls.validate_strategy(strat, spot))
+            
+            # También probar con perfil relajado si no hay resultados
+            if not candidates:
+                for alt_profile in ["balanced", "aggressive"]:
+                    if alt_profile == risk_profile:
+                        continue
+                    strat = cls.construct_bull_put_spread(chain_df, spot, alt_profile)
+                    if strat:
+                        strat["name"] += f" ({alt_profile})"
+                        candidates.append(cls.validate_strategy(strat, spot))
+                        break
                 
         elif bias == "bearish":
+            # Estrategia primaria: Bear Call Spread
             strat = cls.construct_bear_call_spread(chain_df, spot, risk_profile)
             if strat:
                 candidates.append(cls.validate_strategy(strat, spot))
+            
+            # Perfil relajado como fallback
+            if not candidates:
+                for alt_profile in ["balanced", "aggressive"]:
+                    if alt_profile == risk_profile:
+                        continue
+                    strat = cls.construct_bear_call_spread(chain_df, spot, alt_profile)
+                    if strat:
+                        strat["name"] += f" ({alt_profile})"
+                        candidates.append(cls.validate_strategy(strat, spot))
+                        break
                 
         elif bias == "neutral":
-            # Para neutral, intentamos IC primero
+            # Iron Condor principal
             ic = cls.construct_iron_condor(chain_df, spot, risk_profile)
             if ic:
                 candidates.append(cls.validate_strategy(ic, spot))
             
-            # Y un strangle si el perfil es agresivo
-            if risk_profile == "aggressive":
+            # Short Strangle (riesgo indefinido) si es agresivo o si IC falló
+            if risk_profile == "aggressive" or not candidates:
                 strangle = cls.construct_short_strangle(chain_df, spot, risk_profile)
                 if strangle:
                     candidates.append(cls.validate_strategy(strangle, spot))
+            
+            # Si no hay nada neutral, intentar ambos spreads individuales
+            if not candidates:
+                bull = cls.construct_bull_put_spread(chain_df, spot, risk_profile)
+                bear = cls.construct_bear_call_spread(chain_df, spot, risk_profile)
+                if bull:
+                    candidates.append(cls.validate_strategy(bull, spot))
+                if bear:
+                    candidates.append(cls.validate_strategy(bear, spot))
 
-        # Filtrar invalidas o sin credito
-        valid_candidates = [c for c in candidates if c["metrics"]["net_premium"] > 0]
+        # Filtrar invalidas: net_premium >= 0 (permiter at-the-money exacto)
+        valid_candidates = [c for c in candidates if c["metrics"]["net_premium"] >= 0]
                 
         # Ordenar por ROC (descendente)
         valid_candidates.sort(key=lambda x: x["metrics"]["roc_percent"], reverse=True)

@@ -51,16 +51,34 @@ class OptionsDataManager:
             raise e
 
     def get_spot_price(self, ticker: str) -> float:
-        """Obtiene el precio actual del activo subyacente."""
+        """Obtiene el precio actual del activo subyacente (rápido)."""
         try:
             t = yf.Ticker(ticker)
-            # Intentar fast_info primero (más rápido)
-            price = t.fast_info.last_price
+            price = None
+
+            # 1. fast_info primero (instantáneo, sin HTTP extra)
+            try:
+                fi = getattr(t, "fast_info", None)
+                if fi is not None:
+                    price = getattr(fi, "last_price", None)
+            except Exception:
+                pass
+
+            # 2. history como fallback (1 sola petición ligera)
             if price is None:
-                 history = t.history(period="1d")
-                 if not history.empty:
-                     price = history["Close"].iloc[-1]
-            return price
+                try:
+                    history = t.history(period="5d")
+                    if history is not None and not history.empty and "Close" in history.columns:
+                        series = history["Close"].dropna()
+                        if not series.empty:
+                            price = series.iloc[-1]
+                except Exception:
+                    pass
+
+            if price is None or str(price).lower() == 'nan':
+                return 0.0
+
+            return float(price)
         except Exception as e:
             logger.error(f"No se pudo obtener precio spot para {ticker}: {e}")
             return 0.0

@@ -21,6 +21,7 @@ class StrategyState(BaseModel):
     legs: List[OptionLeg] = Field(..., min_length=1, description="Lista de posiciones en opciones (min 1 pata)")
     ticker: Optional[str] = Field(default=None, description="Símbolo del activo subyacente (ej: AAPL)")
     market_context: Optional[dict] = Field(default=None, description="Pre-fetched Yfinance and Sentiment info")    
+    language: Optional[str] = Field(default="es", description="Idioma del agente IA (es, en, pt, zh)")
 # Modelo de Salida para el Heatmap (Respuesta de la API)
 class HeatmapResponse(BaseModel):
     status: str

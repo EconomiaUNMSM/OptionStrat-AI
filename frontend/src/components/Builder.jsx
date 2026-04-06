@@ -47,12 +47,15 @@ export default function Builder() {
 
     const unifiedChain = getUnifiedChain();
 
-    const safeBid = (val) => {
-        const n = Number(val);
-        return isFinite(n) && n > 0 ? n.toFixed(2) : '-';
+    const getPremium = (opt, type) => {
+        let val = type === 'ask' ? opt.ask : opt.bid;
+        if (val && Number(val) > 0) return Number(val);
+        if (opt.mid && Number(opt.mid) > 0) return Number(opt.mid);
+        if (opt.lastPrice && Number(opt.lastPrice) > 0) return Number(opt.lastPrice);
+        return 0;
     };
 
-    const safeAsk = (val) => {
+    const formatPremium = (val) => {
         const n = Number(val);
         return isFinite(n) && n > 0 ? n.toFixed(2) : '-';
     };
@@ -159,13 +162,13 @@ export default function Builder() {
                         <div style={{ flex: 1, display: 'flex', gap: '3px' }}>
                             {row.call ? (
                                 <>
-                                    <button onClick={() => handleAddLeg('call', 'sell', row.strike, row.call.bid, row.call.expirationDate, row.call.volume, row.call.openInterest)}
+                                    <button onClick={() => handleAddLeg('call', 'sell', row.strike, getPremium(row.call, 'bid'), row.call.expirationDate, row.call.volume, row.call.openInterest)}
                                         style={{ flex: 1, background: 'rgba(0,200,83,0.1)', color: '#00C853', border: '1px solid rgba(0,200,83,0.3)', borderRadius: '4px', cursor: 'pointer', padding: '4px 0' }}>
-                                        {safeBid(row.call.bid)}
+                                        {formatPremium(getPremium(row.call, 'bid'))}
                                     </button>
-                                    <button onClick={() => handleAddLeg('call', 'buy', row.strike, row.call.ask, row.call.expirationDate, row.call.volume, row.call.openInterest)}
+                                    <button onClick={() => handleAddLeg('call', 'buy', row.strike, getPremium(row.call, 'ask'), row.call.expirationDate, row.call.volume, row.call.openInterest)}
                                         style={{ flex: 1, background: 'rgba(239,83,80,0.1)', color: '#EF5350', border: '1px solid rgba(239,83,80,0.3)', borderRadius: '4px', cursor: 'pointer', padding: '4px 0' }}>
-                                        {safeAsk(row.call.ask)}
+                                        {formatPremium(getPremium(row.call, 'ask'))}
                                     </button>
                                     <div style={{ width: '35px', fontSize: '0.55rem', color: '#B0BEC5', textAlign: 'right', display: 'flex', flexDirection: 'column', justifyContent: 'center', paddingRight: '4px' }}>
                                         <div style={{ color: '#FFF' }}>{row.call.volume || 0}</div>
@@ -190,13 +193,13 @@ export default function Builder() {
                                         <div style={{ color: '#FFF' }}>{row.put.volume || 0}</div>
                                         <div>{row.put.openInterest || 0}</div>
                                     </div>
-                                    <button onClick={() => handleAddLeg('put', 'sell', row.strike, row.put.bid, row.put.expirationDate, row.put.volume, row.put.openInterest)}
+                                    <button onClick={() => handleAddLeg('put', 'sell', row.strike, getPremium(row.put, 'bid'), row.put.expirationDate, row.put.volume, row.put.openInterest)}
                                         style={{ flex: 1, background: 'rgba(0,200,83,0.1)', color: '#00C853', border: '1px solid rgba(0,200,83,0.3)', borderRadius: '4px', cursor: 'pointer', padding: '4px 0' }}>
-                                        {safeBid(row.put.bid)}
+                                        {formatPremium(getPremium(row.put, 'bid'))}
                                     </button>
-                                    <button onClick={() => handleAddLeg('put', 'buy', row.strike, row.put.ask, row.put.expirationDate, row.put.volume, row.put.openInterest)}
+                                    <button onClick={() => handleAddLeg('put', 'buy', row.strike, getPremium(row.put, 'ask'), row.put.expirationDate, row.put.volume, row.put.openInterest)}
                                         style={{ flex: 1, background: 'rgba(239,83,80,0.1)', color: '#EF5350', border: '1px solid rgba(239,83,80,0.3)', borderRadius: '4px', cursor: 'pointer', padding: '4px 0' }}>
-                                        {safeAsk(row.put.ask)}
+                                        {formatPremium(getPremium(row.put, 'ask'))}
                                     </button>
                                 </>
                             ) : (

@@ -1,12 +1,13 @@
 import { useState } from 'react';
 import { useStrategyStore } from './store/strategyStore';
-import { Builder, Heatmap, AiInsights, Recommender, Mascot, MethodologyModal } from './components';
+import { Builder, Heatmap, AiInsights, Recommender, Mascot, MethodologyModal, SettingsModal } from './components';
 import './index.css';
 
 function App() {
   const { ticker, spotPrice, isLoadingChain, fetchExpirations } = useStrategyStore();
   const [inputTicker, setInputTicker] = useState('');
   const [showMethodology, setShowMethodology] = useState(false);
+  const [showSettings, setShowSettings] = useState(false);
 
   const handleSearch = (e) => {
     if (e.key === 'Enter' && inputTicker.trim()) {
@@ -21,6 +22,7 @@ function App() {
 
       {/* Modales Flotantes */}
       {showMethodology && <MethodologyModal onClose={() => setShowMethodology(false)} />}
+      {showSettings && <SettingsModal onClose={() => setShowSettings(false)} />}
 
       {/* Header */}
       <header className="glass-panel" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
@@ -39,6 +41,17 @@ function App() {
             }}
           >
             📚 Metodología y Doc
+          </button>
+
+          <button
+            onClick={() => setShowSettings(true)}
+            style={{
+              background: 'rgba(100, 255, 218, 0.1)', border: '1px solid rgba(100, 255, 218, 0.4)',
+              color: '#64FFDA', padding: '8px 12px', borderRadius: '4px', outline: 'none',
+              cursor: 'pointer', fontFamily: 'var(--font-mono)', fontWeight: 'bold'
+            }}
+          >
+            ⚙️ Configuración
           </button>
 
           <input

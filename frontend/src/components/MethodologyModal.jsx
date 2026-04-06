@@ -84,13 +84,27 @@ export default function MethodologyModal({ onClose }) {
                     </div>
                 </section>
 
-                <section>
+                <section style={{ marginBottom: '25px' }}>
                     <h3 style={{ color: 'var(--text-primary)' }}>4. Pruebas y Uso (Ejemplo: Covered Call Clásico)</h3>
                     <ul style={{ color: 'var(--text-muted)', paddingLeft: '20px', lineHeight: '1.8' }}>
                         <li>1. Carga un Ticker institucional <code>(AAPL, SPY, NVDA)</code> e inicializa la cadena.</li>
                         <li>2. Clickea sobre <strong>+100 Acciones (Covered)</strong> directamente desde los botones primarios del panel Builder. Tu inventario físico reflejará el costo Spot.</li>
                         <li>3. Navega por las Calls Out The Money (Ventas / Bids de color verde a lado izquierdo del Grid), garantizando un Strike por encima de la compra.</li>
                         <li>4. Abre la evaluación cruzada. Observa el delta neto acortándose hacia cero y el decaimiento temporal positivo (+Theta).</li>
+                    </ul>
+                </section>
+
+                <section>
+                    <h3 style={{ color: 'var(--text-primary)' }}>5. Integración Bursátil (Interactive Brokers - IBKR)</h3>
+                    <p style={{ color: 'var(--text-muted)' }}>
+                        Para conectar con tu cuenta real o paper de IBKR y procesar opciones en tiempo real, asegúrate de seguir estos pasos:
+                    </p>
+                    <ul style={{ color: 'var(--text-muted)', paddingLeft: '20px', lineHeight: '1.8' }}>
+                        <li>Abre tu <strong>Trader Workstation (TWS)</strong> o IB Gateway.</li>
+                        <li>Ve a Settings &gt; API &gt; Settings.</li>
+                        <li>Activa la pestaña <strong>"Enable ActiveX and Socket Clients"</strong>.</li>
+                        <li>Asegúrate de que el <strong>Socket port</strong> esté en <strong>7496</strong> (cuenta real) o <strong>7497</strong> (cuenta simulada / paper).</li>
+                        <li>En el frontend de OptionStrat AI, ve a "⚙️ Configuración" y cambia el Proveedor de Datos a <strong>Interactive Brokers</strong>.</li>
                     </ul>
                 </section>
 

@@ -96,7 +96,23 @@ npm install
 npm run dev
 ```
 
-### 3. ¡Ejecutar!
+### 3. (Opcional) Integración con Interactive Brokers (IBKR)
+OptionStrat AI soporta streaming de datos en vivo (y en tiempo real o con retraso para cuentas demo) directamente desde Trader Workstation (TWS) o IB Gateway. Este **no es un reemplazo absoluto** de YFinance, es una opción flexible que queda en manos del usuario habilitar desde el menú de "Configuración" del frontend.
+
+Para habilitarlo:
+1. **Instala el software de IBKR**: Descarga e instala [TWS](https://www.interactivebrokers.com/en/trading/tws.php) o [IB Gateway](https://www.interactivebrokers.com/en/trading/ibgateway-stable.php) e inicia sesión.
+2. **Configura la API (Global Settings)**:
+   - En TWS/Gateway ve a `Edit` -> `Global Configuration` -> `API` -> `Settings`.
+   - Marca la casilla **"Enable ActiveX and Socket Clients"**.
+   - Asegúrate de revisar tu **puerto (Socket port)**: `7497` (TWS Paper/Demo), `7496` (TWS Real), `4002` (Gateway Paper), o `4001` (Gateway Real). Por defecto, el backend usa `7497`.
+3. **Instala la Dependencia**:
+   Asegúrate de instalar la librería puente (ya incluida en `requirements.txt`):
+   ```bash
+   pip install ib_insync
+   ```
+4. **Enlaza desde el Frontend**: Entra a la ventana de Configuración dentro de OptionStrat AI y cambia la fuente de datos (Data Provider) a `IBKR`.
+
+### 4. ¡Ejecutar!
 Abre tu navegador en `http://localhost:5173` o el puerto que asigne Vite y comienza a explorar agregando Tickers institucionales como AAPL, SPY, o TSLA.
 
 ---

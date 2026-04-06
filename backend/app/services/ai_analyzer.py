@@ -50,10 +50,18 @@ class AIAnalyzerService:
         return txt
 
     @staticmethod
-    async def _call_llm(ticker: str, greeks_summary: str, market_context: str, legs_summary: str) -> str:
+    async def _call_llm(ticker: str, greeks_summary: str, market_context: str, legs_summary: str, language: str = "es") -> str:
         """Llama a LiteLLM UNA sola vez con todo el contexto pre-armado."""
         try:
             import asyncio
+
+            lang_map = {
+                "es": "en español fluido",
+                "en": "in fluent English",
+                "pt": "em português fluente",
+                "zh": "in fluent Chinese (Mandarin)"
+            }
+            lang_instruction = lang_map.get(language, "en español fluido")
 
             response = await asyncio.wait_for(
                 litellm.acompletion(
@@ -70,7 +78,7 @@ class AIAnalyzerService:
                                 "REGLAS DE ANALISIS:\n"
                                 "1. Analiza el 'DATOS DE MERCADO EN VIVO' (que incluye Sentimiento Algoritmico Vader, Targets de Analistas e Insiders) cruzandolo con la liquidez (Volumen/Interes Abierto) de la lista de Opciones armadas.\n"
                                 "2. Explica brevemente si la estrategia elegida tiene sentido y probabilidad matematica considerando el Sentimiento de Noticias actual en contraste al riesgo de la posicion (delta, gamma, theta).\n"
-                                "3. Manten el veredicto enfocado, limitandote a un maximo estricto de 2 parrafos impactantes y en espanol fluido, sin usar jerga informatica."
+                                f"3. Manten el veredicto enfocado, limitandote a un maximo estricto de 2 parrafos impactantes y {lang_instruction}, sin usar jerga informatica."
                             )
                         },
                         {
@@ -176,7 +184,13 @@ class AIAnalyzerService:
             legs_summary += f"Pata {i+1}: {action_es} {leg.qty} {tipo_es} Precio/Strike ${leg.strike} Exp:{leg.expiration} (Vol:{leg.volume} OI:{leg.open_interest})\n"
 
         # UNA sola llamada al LLM con todo el contexto pre-armado
-        llm_response = await AIAnalyzerService._call_llm(ticker, greeks_str, market_context_str, legs_summary)
+        llm_response = await AIAnalyzerService._call_llm(
+            ticker, 
+            greeks_str, 
+            market_context_str, 
+            legs_summary, 
+            state.language
+        )
 
         return {
             "risk_score": risk,
